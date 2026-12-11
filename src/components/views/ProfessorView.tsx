@@ -70,7 +70,7 @@ export default function ProfessorView({ activeTab, setActiveTab }: { activeTab: 
     };
   }, [user]);
 
-  if (activeTab === 'home') return <ProfessorHome profiles={profiles} classes={classes} schedules={schedules} profile={profile} payments={payments} />;
+  if (activeTab === 'home') return <ProfessorHome profiles={profiles} classes={classes} schedules={schedules} profile={profile} payments={payments} onNavigate={setActiveTab} />;
   if (activeTab === 'members') return <MemberManagement profiles={profiles} payments={payments} />;
   if (activeTab === 'classes') return <ClassManagement classes={classes} profiles={profiles} />;
   if (activeTab === 'graduation') return <GraduationView />;
@@ -80,7 +80,7 @@ export default function ProfessorView({ activeTab, setActiveTab }: { activeTab: 
   return <div>Em breve: {activeTab}</div>;
 }
 
-function ProfessorHome({ profiles, classes, schedules, profile, payments }: { profiles: Profile[], classes: ClassSession[], schedules: Schedule[], profile: Profile | null, payments: Payment[] }) {
+function ProfessorHome({ profiles, classes, schedules, profile, payments, onNavigate }: { profiles: Profile[], classes: ClassSession[], schedules: Schedule[], profile: Profile | null, payments: Payment[], onNavigate: (t: string) => void }) {
   const totalStudents = profiles.filter(p => !p.role || p.role === UserRole.STUDENT).length;
 
   return (
@@ -122,10 +122,19 @@ function ProfessorHome({ profiles, classes, schedules, profile, payments }: { pr
         />
       </div>
 
-      <div className="bg-white rounded-2xl p-8 border border-slate-200 shadow-sm">
-        <h3 className="font-bold text-lg mb-6 flex items-center gap-2 text-slate-900">
-          Próximos Treinos
-        </h3>
+      <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+        <div className="flex items-center justify-between gap-3 mb-6">
+          <h3 className="font-bold text-lg text-slate-900">
+            Próximos Treinos
+          </h3>
+          <button
+            type="button"
+            onClick={() => onNavigate('classes')}
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer touch-manipulation"
+          >
+            Ver Agenda
+          </button>
+        </div>
         <div className="space-y-4">
            {classes.length > 0 ? (
              classes.slice(0, 3).map((c, idx) => (

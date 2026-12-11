@@ -6,22 +6,25 @@
 }
 
 @layer base {
-  body {
-    @apply bg-slate-50 text-slate-800 antialiased;
-    /* Prevent elastic scrolling in some browsers if desired, but usually okay for pwas */
-    min-height: 100vh;
-    min-height: -webkit-fill-available;
-  }
-
   html {
     height: -webkit-fill-available;
+    overscroll-behavior-y: contain;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-800 antialiased;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
   }
 
   * {
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Handle safe areas for devices with notches */
+  /* Handle safe areas for devices with notches & home indicators */
   .safe-top {
     padding-top: env(safe-area-inset-top);
   }
@@ -33,5 +36,30 @@
   }
   .safe-right {
     padding-right: env(safe-area-inset-right);
+  }
+}
+
+@layer utilities {
+  .touch-manipulation {
+    touch-action: manipulation;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

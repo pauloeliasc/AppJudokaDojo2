@@ -76,7 +76,7 @@ export default function StudentView({ activeTab, setActiveTab, forcedProfile }: 
     };
   }, [user, forcedProfile?.id]);
 
-  if (activeTab === 'home') return <StudentHome profile={profile} classes={classes} payments={payments} schedules={schedules} presences={userPresenceList} allProfiles={allProfiles} settings={settings} />;
+  if (activeTab === 'home') return <StudentHome profile={profile} classes={classes} payments={payments} schedules={schedules} presences={userPresenceList} allProfiles={allProfiles} settings={settings} onNavigate={setActiveTab} />;
   if (activeTab === 'profile') return <StudentProfile profile={profile} />;
   if (activeTab === 'graduation') return <GraduationView />;
   if (activeTab === 'ranking') return <StudentAchievements profileId={profile?.id} />;
@@ -86,7 +86,7 @@ export default function StudentView({ activeTab, setActiveTab, forcedProfile }: 
   return <div>Em breve: {activeTab}</div>;
 }
 
-function StudentHome({ profile, classes, payments, schedules, presences, allProfiles, settings }: { profile: Profile | null, classes: ClassSession[], payments: Payment[], schedules: Schedule[], presences: Presence[], allProfiles: Profile[], settings: Settings | null }) {
+function StudentHome({ profile, classes, payments, schedules, presences, allProfiles, settings, onNavigate }: { profile: Profile | null, classes: ClassSession[], payments: Payment[], schedules: Schedule[], presences: Presence[], allProfiles: Profile[], settings: Settings | null, onNavigate: (t: string) => void }) {
   const [copied, setCopied] = useState(false);
   const handleCopyPix = () => {
     if (!settings?.pixKey) return;
@@ -276,11 +276,9 @@ function StudentHome({ profile, classes, payments, schedules, presences, allProf
             </div>
           </div>
           <button 
-            onClick={() => {
-              const element = document.querySelector('[data-tab="history"]');
-              if (element) (element as HTMLElement).click();
-            }}
-            className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-600 hover:text-indigo-700 bg-indigo-50/50 hover:bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-100 transition-all cursor-pointer"
+            type="button"
+            onClick={() => onNavigate('history')}
+            className="min-h-[44px] inline-flex items-center justify-center text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 hover:text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100/70 px-4 py-2 rounded-xl border border-indigo-100 transition-colors cursor-pointer whitespace-nowrap shrink-0 touch-manipulation"
           >
             Ver Histórico Completo
           </button>
@@ -381,14 +379,15 @@ function FullPresenceHistory({ presences, classes }: { presences: Presence[], cl
           <h2 className="text-3xl font-bold tracking-tight text-slate-900 italic">Meu Caminho no Tatame</h2>
           <p className="text-slate-500 text-sm mt-1 uppercase tracking-widest font-black opacity-30">Histórico Completo de Treinos</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
           {['all', ClassType.JUDO, ClassType.KATA, ClassType.NE_WAZA].map(type => (
             <button
               key={type}
+              type="button"
               onClick={() => setFilterType(type)}
               className={cn(
-                "px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-all",
-                filterType === type ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/20" : "bg-white border border-slate-200 text-slate-400 hover:text-slate-600"
+                "min-h-[44px] px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation",
+                filterType === type ? "bg-indigo-600 text-white shadow-sm" : "bg-white border border-slate-200 text-slate-500 hover:text-slate-700"
               )}
             >
               {type === 'all' ? 'Todos' : type === ClassType.JUDO ? 'Judô' : type === ClassType.KATA ? 'Kata' : 'Ne-Waza'}

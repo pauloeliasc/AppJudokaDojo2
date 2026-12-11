@@ -67,41 +67,45 @@ export default function ClassManagement({ classes, profiles }: { classes: ClassS
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h2 className="text-4xl font-black uppercase tracking-tighter text-slate-900">Agenda & Treinos</h2>
-          <div className="flex gap-2 mt-5">
+          <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter text-slate-900">Agenda & Treinos</h2>
+          <div className="flex gap-2 mt-4 overflow-x-auto no-scrollbar">
             <button 
+              type="button"
               onClick={() => setActiveView('agenda')}
               className={cn(
-                "px-5 py-2.5 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all shadow-sm",
-                activeView === 'agenda' ? "bg-slate-900 text-white" : "bg-white text-slate-400 hover:text-slate-600 border border-slate-100"
+                "min-h-[44px] px-5 py-2.5 rounded-xl font-bold text-[11px] uppercase tracking-wider transition-colors shadow-sm whitespace-nowrap shrink-0 cursor-pointer touch-manipulation",
+                activeView === 'agenda' ? "bg-slate-900 text-white" : "bg-white text-slate-500 hover:text-slate-700 border border-slate-200"
               )}
             >
               Agenda Semanal
             </button>
             <button 
+              type="button"
               onClick={() => setActiveView('history')}
               className={cn(
-                "px-5 py-2.5 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all shadow-sm",
-                activeView === 'history' ? "bg-slate-900 text-white" : "bg-white text-slate-400 hover:text-slate-600 border border-slate-100"
+                "min-h-[44px] px-5 py-2.5 rounded-xl font-bold text-[11px] uppercase tracking-wider transition-colors shadow-sm whitespace-nowrap shrink-0 cursor-pointer touch-manipulation",
+                activeView === 'history' ? "bg-slate-900 text-white" : "bg-white text-slate-500 hover:text-slate-700 border border-slate-200"
               )}
             >
               Histórico de Aulas
             </button>
           </div>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <button 
+            type="button"
             onClick={() => setIsAddingSchedule(true)}
-            className="bg-white border border-slate-200 text-slate-900 px-6 py-3.5 rounded-2xl font-bold text-sm flex items-center gap-2 hover:bg-slate-50 transition-all shadow-sm"
+            className="min-h-[44px] bg-white border border-slate-200 text-slate-900 px-5 py-2.5 rounded-2xl font-bold text-sm flex items-center gap-2 hover:bg-slate-50 transition-colors shadow-sm whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
           >
-            <CalendarDays className="w-5 h-5 text-indigo-500" />
+            <CalendarDays className="w-5 h-5 text-indigo-500 shrink-0" />
             <span>Grade Semanal</span>
           </button>
           <button 
+            type="button"
             onClick={() => setIsAdding(true)}
-            className="bg-slate-900 text-white px-6 py-3.5 rounded-2xl font-bold text-sm flex items-center gap-2 hover:bg-slate-800 transition-all shadow-xl"
+            className="min-h-[44px] bg-slate-900 text-white px-5 py-2.5 rounded-2xl font-bold text-sm flex items-center gap-2 hover:bg-slate-800 transition-colors shadow-xl whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
           >
-            <Star className="w-5 h-5 text-amber-400" />
+            <Star className="w-5 h-5 text-amber-400 shrink-0" />
             <span>Aula Especial</span>
           </button>
         </div>
