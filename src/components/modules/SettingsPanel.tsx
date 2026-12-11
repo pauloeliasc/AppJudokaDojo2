@@ -6,14 +6,18 @@ import { settingsApi } from '../../services/firestoreService';
 export default function SettingsPanel({ settings }: { settings: Settings | null }) {
   const [formData, setFormData] = useState<Settings>({
     pixKey: '',
-    monthlyValue: 0,
     defaultDueDate: 'Todo dia 10'
   });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
-    if (settings) setFormData(settings);
+    if (settings) {
+      setFormData({
+        pixKey: settings.pixKey || '',
+        defaultDueDate: settings.defaultDueDate || 'Todo dia 10'
+      });
+    }
   }, [settings]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -39,7 +43,7 @@ export default function SettingsPanel({ settings }: { settings: Settings | null 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="space-y-4">
             <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest opacity-40">
-              <Wallet className="w-4 h-4" /> Pagamentos
+              <Wallet className="w-4 h-4" /> Pagamentos via PIX
             </label>
             <div>
               <div className="flex justify-between items-center mb-2">
@@ -51,14 +55,6 @@ export default function SettingsPanel({ settings }: { settings: Settings | null 
                 value={formData.pixKey}
                 onChange={e => setFormData({...formData, pixKey: e.target.value})}
                 placeholder="CPF, E-mail ou Chave Aleatória"
-              />
-            </div>
-            <div>
-              <label className="text-[10px] font-bold uppercase tracking-widest opacity-40 mb-2 block ml-1">Valor da Mensalidade (R$)</label>
-              <input 
-                type="number" required className="w-full bg-[#f5f5f4] border-none rounded-xl py-3 px-4 focus:ring-2 focus:ring-[#0a0a0a] outline-none text-base"
-                value={formData.monthlyValue}
-                onChange={e => setFormData({...formData, monthlyValue: Number(e.target.value)})}
               />
             </div>
           </div>

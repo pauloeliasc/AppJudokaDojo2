@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Profile, Payment, Settings } from '../../types';
 import { Wallet, CheckCircle2, AlertCircle, Copy, QrCode } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { cn, getMonthName } from '../../lib/utils';
 import { paymentsApi, profilesApi } from '../../services/firestoreService';
 
 export default function FinanceManagement({ profiles, payments, settings }: { profiles: Profile[], payments: Payment[], settings: Settings | null }) {
   const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const students = profiles.filter(p => !p.role || p.role === 'student');
 
@@ -132,8 +134,8 @@ export default function FinanceManagement({ profiles, payments, settings }: { pr
           <div className="bg-[#0a0a0a] text-white p-8 rounded-[2rem] shadow-2xl relative overflow-hidden">
             <div className="relative z-10">
               <Wallet className="w-10 h-10 mb-4 opacity-50" />
-              <h4 className="text-xs font-bold uppercase tracking-widest opacity-60 mb-1">Valor Mensalidade</h4>
-              <p className="text-4xl font-black mb-6">R$ {settings?.monthlyValue || '0,00'}</p>
+              <h4 className="text-xs font-bold uppercase tracking-widest opacity-60 mb-1">Pagamento via PIX</h4>
+              <p className="text-xl font-black mb-6">Chave PIX do Dojô</p>
               
               <div className="space-y-4">
                 <div className="p-4 bg-white/10 rounded-xl">
@@ -141,10 +143,19 @@ export default function FinanceManagement({ profiles, payments, settings }: { pr
                   <p className="text-xs font-mono break-all line-clamp-2">{settings?.pixKey || 'Não configurada'}</p>
                 </div>
                 <button 
-                  onClick={() => navigator.clipboard.writeText(settings?.pixKey || '')}
-                  className="w-full bg-white text-[#0a0a0a] py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2"
+                  type="button"
+                  onClick={() => {
+                    if (!settings?.pixKey) return;
+                    navigator.clipboard.writeText(settings.pixKey);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  }}
+                  className={cn(
+                    "w-full py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer",
+                    copied ? "bg-emerald-500 text-white" : "bg-white text-[#0a0a0a] hover:bg-slate-100"
+                  )}
                 >
-                  <Copy className="w-4 h-4" /> Copiar Chave
+                  <Copy className="w-4 h-4" /> {copied ? 'Chave Copiada!' : 'Copiar Chave'}
                 </button>
               </div>
             </div>
@@ -152,8 +163,16 @@ export default function FinanceManagement({ profiles, payments, settings }: { pr
           </div>
           
           <div className="bg-white p-8 rounded-[2rem] border border-[#0a0a0a]/5 flex flex-col items-center">
-             <QrCode className="w-24 h-24 mb-4 opacity-20" />
-             <p className="text-center text-xs font-bold uppercase tracking-widest opacity-40">O QR Code é gerado dinamicamente no app do aluno</p>
+            {settings?.pixKey ? (
+              <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm mb-4">
+                <QRCodeSVG value={settings.pixKey} size={150} />
+              </div>
+            ) : (
+              <QrCode className="w-24 h-24 mb-4 opacity-20" />
+            )}
+            <p className="text-center text-xs font-bold uppercase tracking-widest opacity-40">
+              {settings?.pixKey ? 'QR Code PIX para Pagamento' : 'Configure a chave PIX nas configurações'}
+            </p>
           </div>
         </div>
       </div>

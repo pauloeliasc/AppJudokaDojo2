@@ -192,8 +192,8 @@ function StudentHome({ profile, classes, payments, schedules, presences, allProf
             </div>
           </div>
           <div className="bg-white border border-emerald-100 px-5 py-3 rounded-2xl shadow-sm shrink-0 w-full sm:w-auto text-center sm:text-left">
-            <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 block">Valor Consolidado</span>
-            <span className="text-lg font-black text-emerald-700">R$ {settings?.monthlyValue ? settings.monthlyValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '150,00'}</span>
+            <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 block">Status</span>
+            <span className="text-sm font-black text-emerald-700 uppercase tracking-wider">Confirmado</span>
           </div>
         </div>
       ) : (
@@ -206,14 +206,10 @@ function StudentHome({ profile, classes, payments, schedules, presences, allProf
               <div>
                 <span className="text-[9px] font-black uppercase tracking-widest text-indigo-500">Mensalidade de {getMonthName(currentMonth)}</span>
                 <h3 className="text-xl font-black text-slate-900 mt-0.5">Pagamento Pendente</h3>
-                <p className="text-xs text-slate-400 mt-1">Sua mensalidade está aguardando pagamento ou liberação da administração no sistema.</p>
+                <p className="text-xs text-slate-400 mt-1">Sua mensalidade está aguardando pagamento via PIX ou liberação da administração no sistema.</p>
               </div>
             </div>
             <div className="flex gap-3 shrink-0 w-full md:w-auto">
-              <div className="flex-1 md:flex-initial p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 block">Valor</span>
-                <span className="text-sm font-extrabold text-slate-900 block">R$ {settings?.monthlyValue ? settings.monthlyValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '150,00'}</span>
-              </div>
               <div className="flex-1 md:flex-initial p-3 bg-amber-50/50 border border-amber-200 rounded-xl">
                 <span className="text-[8px] font-black uppercase tracking-widest text-amber-600 block">Vencimento</span>
                 <span className="text-sm font-extrabold text-amber-900 block">Dia {settings?.defaultDueDate || '10'}</span>

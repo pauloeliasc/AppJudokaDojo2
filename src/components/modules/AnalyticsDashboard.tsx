@@ -24,7 +24,6 @@ import {
   Calendar, 
   Activity, 
   ChevronRight, 
-  DollarSign, 
   Award,
   CheckCircle2,
   Clock
@@ -218,12 +217,11 @@ export default function AnalyticsDashboard({
     };
   }, [presences, classes]);
 
-  // 3. CALCULATE MONTHLY FINANCIAL STATUS
+  // 3. CALCULATE MONTHLY FINANCIAL STATUS (BY STUDENT COMPLIANCE)
   const financialMetrics = useMemo(() => {
     const today = new Date();
     const currentMonth = today.getMonth() + 1;
     const currentYear = today.getFullYear();
-    const monthlyFee = settings?.monthlyValue || 150;
 
     const activeStudents = profiles.filter(p => (!p.role || p.role === UserRole.STUDENT) && (!p.status || p.status === 'active'));
     const totalStudentsCount = activeStudents.length;
@@ -233,28 +231,23 @@ export default function AnalyticsDashboard({
     const paidStudents = curMonthPayments.filter(p => p.status === 'paid').length;
     const pendingStudents = curMonthPayments.filter(p => p.status === 'pending').length;
 
-    // Any active student structure who does not yet have a recorded payment has a pending estimate
+    // Any active student who does not yet have a recorded payment is counted as pending
     const unrecordedStudents = Math.max(0, totalStudentsCount - (paidStudents + pendingStudents));
-    
-    const paidValue = paidStudents * monthlyFee;
-    const pendingValue = (pendingStudents + unrecordedStudents) * monthlyFee;
-    const expectedValue = totalStudentsCount * monthlyFee;
+    const totalPending = pendingStudents + unrecordedStudents;
 
     const financialDistribution = [
-      { name: 'Recebido (Pago)', value: paidValue, color: '#10b981' },
-      { name: 'A Receber (Pendente)', value: pendingValue, color: '#f59e0b' },
+      { name: 'Pagos', value: paidStudents, color: '#10b981' },
+      { name: 'Pendentes', value: totalPending, color: '#f59e0b' },
     ];
 
     return {
-      paidValue,
-      pendingValue,
-      expectedValue,
-      paidPercent: expectedValue > 0 ? Math.round((paidValue / expectedValue) * 100) : 0,
+      totalStudentsCount,
+      paidPercent: totalStudentsCount > 0 ? Math.round((paidStudents / totalStudentsCount) * 100) : 0,
       financialDistribution,
       paidCount: paidStudents,
-      pendingCount: pendingStudents + unrecordedStudents,
+      pendingCount: totalPending,
     };
-  }, [payments, profiles, settings]);
+  }, [payments, profiles]);
 
   const monthName = new Date().toLocaleDateString('pt-BR', { month: 'long' });
 
@@ -310,17 +303,17 @@ export default function AnalyticsDashboard({
               <Wallet className="w-6 h-6" />
             </div>
             <div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-0.5">Status Financeiro ({monthName})</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-0.5">Pagamentos ({monthName})</span>
               <h4 className="text-xl font-black text-slate-900 leading-none">
-                R$ {financialMetrics.paidValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                {financialMetrics.paidPercent}% em dia
               </h4>
               <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase tracking-wider">
-                {financialMetrics.paidPercent}% recebidos de R$ {financialMetrics.expectedValue.toLocaleString('pt-BR')}
+                {financialMetrics.paidCount} pagos • {financialMetrics.pendingCount} pendentes
               </p>
             </div>
           </div>
           <div className="text-amber-500 shrink-0">
-            <DollarSign className="w-5 h-5" />
+            <Wallet className="w-5 h-5" />
           </div>
         </div>
 
@@ -408,8 +401,8 @@ export default function AnalyticsDashboard({
         <div className="bg-white p-6 rounded-[2rem] border border-slate-150 shadow-sm flex flex-col justify-between">
           <div className="mb-5 flex justify-between items-start">
             <div>
-              <h4 className="font-extrabold text-sm uppercase tracking-wider text-slate-800">Cenário Financeiro do Mês</h4>
-              <p className="text-xs text-slate-400 mt-0.5">Visão de recebíveis e faturamento em {monthName}</p>
+              <h4 className="font-extrabold text-sm uppercase tracking-wider text-slate-800">Adimplência do Mês</h4>
+              <p className="text-xs text-slate-400 mt-0.5">Situação das mensalidades em {monthName}</p>
             </div>
             <div className="bg-emerald-50 text-emerald-700 font-extrabold text-[9px] uppercase tracking-wide px-2.5 py-1 rounded-lg">
               Mensal
@@ -418,7 +411,7 @@ export default function AnalyticsDashboard({
 
           <div className="h-64 w-full flex items-center justify-center relative">
             <div className="absolute flex flex-col justify-center items-center text-center">
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Arrecadado</span>
+              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Em dia</span>
               <span className="text-lg font-black text-slate-800 leading-none mt-0.5">
                 {financialMetrics.paidPercent}%
               </span>
@@ -440,7 +433,7 @@ export default function AnalyticsDashboard({
                   ))}
                 </Pie>
                 <Tooltip 
-                  formatter={(value) => `R$ ${Number(value).toLocaleString('pt-BR')}`}
+                  formatter={(value) => `${Number(value)} alunos`}
                   contentStyle={{ 
                     borderRadius: '12px', 
                     border: '1px solid #e2e8f0', 
@@ -458,18 +451,18 @@ export default function AnalyticsDashboard({
               <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
               <div className="text-slate-500">
                 <span className="text-slate-800 font-black block">
-                  R$ {financialMetrics.paidValue.toLocaleString('pt-BR')}
+                  {financialMetrics.paidCount} Alunos
                 </span>
-                {financialMetrics.paidCount} Alunos Pagos
+                Pagos
               </div>
             </div>
             <div className="flex items-center gap-2 justify-center">
               <div className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
               <div className="text-slate-500">
                 <span className="text-slate-800 font-black block">
-                  R$ {financialMetrics.pendingValue.toLocaleString('pt-BR')}
+                  {financialMetrics.pendingCount} Alunos
                 </span>
-                {financialMetrics.pendingCount} Alunos Pendentes
+                Pendentes
               </div>
             </div>
           </div>

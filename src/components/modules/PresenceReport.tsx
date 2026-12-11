@@ -349,26 +349,20 @@ export default function PresenceReport({
 
   // --- FINANCIAL CALCULATION FOR SELECTED TARGET MONTH ---
   const financialStats = useMemo(() => {
-    const monthlyFee = settings?.monthlyValue || 150;
     const paidList = activeStudentsList.filter(s => {
       const pay = payments.find(p => p.memberId === s.id && p.month === reportMonth && p.year === reportYear);
       return pay?.status === 'paid';
     });
 
-    const paidVolume = paidList.length * monthlyFee;
-    const totalVolume = activeStudentsList.length * monthlyFee;
-    const pendingVolume = Math.max(0, totalVolume - paidVolume);
+    const totalStudents = activeStudentsList.length;
 
     return {
-      totalStudents: activeStudentsList.length,
+      totalStudents,
       paidCount: paidList.length,
-      pendingCount: Math.max(0, activeStudentsList.length - paidList.length),
-      paidVolume,
-      pendingVolume,
-      totalVolume,
-      percent: totalVolume > 0 ? Math.round((paidVolume / totalVolume) * 100) : 0
+      pendingCount: Math.max(0, totalStudents - paidList.length),
+      percent: totalStudents > 0 ? Math.round((paidList.length / totalStudents) * 100) : 0
     };
-  }, [activeStudentsList, payments, reportMonth, reportYear, settings]);
+  }, [activeStudentsList, payments, reportMonth, reportYear]);
 
   // --- INDIVIDUAL STUDENT STATS DATA ---
   const filteredStudentProfiles = useMemo(() => {
@@ -941,8 +935,8 @@ export default function PresenceReport({
         doc.setTextColor(15, 23, 42);
         doc.setFontSize(10);
         doc.text(`${financialStats.totalStudents} Alunos`, 20, 60);
-        doc.text(`${financialStats.paidCount} Alunos (R$ ${financialStats.paidVolume.toLocaleString('pt-BR', { minimumFractionDigits: 2 })})`, 80, 60);
-        doc.text(`${financialStats.pendingCount} Alunos (R$ ${financialStats.pendingVolume.toLocaleString('pt-BR', { minimumFractionDigits: 2 })})`, 140, 60);
+        doc.text(`${financialStats.paidCount} Alunos (${financialStats.percent}%)`, 80, 60);
+        doc.text(`${financialStats.pendingCount} Alunos`, 140, 60);
         
         const startY = 78;
         doc.setFontSize(9);
@@ -2218,9 +2212,6 @@ export default function PresenceReport({
                           <Wallet className="w-4 h-4 text-emerald-500" />
                           <h4 className="font-extrabold text-xs uppercase tracking-wider text-slate-800">Situação Financeira Recente</h4>
                         </div>
-                        <span className="text-[10px] text-slate-400 font-bold bg-slate-50 px-2 py-1 rounded border border-slate-100">
-                          Mensalidade ativa: R$ {(settings?.monthlyValue || 150).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                        </span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         {singleStudentStats?.paymentStatusHistory.map((item, idx) => {
@@ -2368,9 +2359,9 @@ export default function PresenceReport({
 
               <div className="bg-white p-5 border border-slate-150 rounded-[1.5rem] shadow-sm flex items-center justify-between">
                 <div>
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Recebido (Pago)</span>
+                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Confirmados (Pagos)</span>
                   <p className="text-xl font-black text-emerald-600 mt-1 leading-none">
-                    R$ {financialStats.paidVolume.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    {financialStats.paidCount} Alunos
                   </p>
                 </div>
                 <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -2380,9 +2371,9 @@ export default function PresenceReport({
 
               <div className="bg-white p-5 border border-slate-150 rounded-[1.5rem] shadow-sm flex items-center justify-between">
                 <div>
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">A Receber (Pendente)</span>
+                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Pendentes</span>
                   <p className="text-xl font-black text-amber-600 mt-1 leading-none">
-                    R$ {financialStats.pendingVolume.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    {financialStats.pendingCount} Alunos
                   </p>
                 </div>
                 <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -2392,13 +2383,13 @@ export default function PresenceReport({
 
               <div className="bg-white p-5 border border-slate-150 rounded-[1.5rem] shadow-sm flex items-center justify-between">
                 <div>
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Faturamento Previsto</span>
+                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block">Total de Alunos</span>
                   <p className="text-xl font-black text-slate-900 mt-1 leading-none">
-                    R$ {financialStats.totalVolume.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    {financialStats.totalStudents} Alunos
                   </p>
                 </div>
                 <div className="w-9 h-9 rounded-xl bg-slate-50 text-slate-700 flex items-center justify-center">
-                  <Wallet className="w-4 h-4" />
+                  <Users className="w-4 h-4" />
                 </div>
               </div>
             </div>
@@ -2440,11 +2431,11 @@ export default function PresenceReport({
                           <td className="px-6 py-4">
                             {isPaid ? (
                               <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-green-50 text-green-700 rounded-full text-xs font-bold">
-                                <CheckCircle2 className="w-3.5 h-3.5" /> PAGO (R$ {(settings?.monthlyValue || 150).toLocaleString('pt-BR')})
+                                <CheckCircle2 className="w-3.5 h-3.5" /> PAGO
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-orange-50 text-orange-700 rounded-full text-xs font-bold">
-                                <AlertCircle className="w-3.5 h-3.5" /> PENDENTE (R$ {(settings?.monthlyValue || 150).toLocaleString('pt-BR')})
+                                <AlertCircle className="w-3.5 h-3.5" /> PENDENTE
                               </span>
                             )}
                           </td>

@@ -108,7 +108,7 @@ export interface Badge {
 
 export interface Settings {
   pixKey: string;
-  monthlyValue: number;
+  monthlyValue?: number;
   defaultDueDate: string;
 }
 
