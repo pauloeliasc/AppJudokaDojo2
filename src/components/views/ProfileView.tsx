@@ -2,27 +2,33 @@ import React, { useState } from 'react';
 import { useAuth } from '../../AuthContext';
 import { profilesApi } from '../../services/firestoreService';
 import { changePassword } from '../../services/adminService';
-import { UserCircle, Save, Key, Loader2, CheckCircle, Fingerprint, EyeOff } from 'lucide-react';
+import { UserCircle, Save, Key, Loader2, CheckCircle, Fingerprint, EyeOff, Award } from 'lucide-react';
 import { updateEmail } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import { motion } from 'motion/react';
 import { isBiometricsSupported, registerBiometrics } from '../../services/biometricService';
 import BiometricPrompt from '../modules/BiometricPrompt';
+import UpdateBeltModal from '../modules/UpdateBeltModal';
+import { getBeltOptions, getBeltStyle } from '../../config/belts';
+import { cn } from '../../lib/utils';
 
 export default function ProfileView() {
-  const { user } = useAuth();
+  const { user, activeProfile } = useAuth();
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
   const [biometricSupported, setBiometricSupported] = useState<boolean | null>(null);
   const [biometricPassword, setBiometricPassword] = useState('');
   const [showBiometricPrompt, setShowBiometricPrompt] = useState(false);
+  const [showBeltModal, setShowBeltModal] = useState(false);
 
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
     phoneNumber: '',
     address: '',
+    currentGrade: 'Branca',
+    lastPromotionDate: '',
     isPrivateProfile: false,
   });
 
@@ -37,6 +43,8 @@ export default function ProfileView() {
             email: profileData.email || '',
             phoneNumber: profileData.phoneNumber || '',
             address: profileData.address || '',
+            currentGrade: profileData.currentGrade || 'Branca',
+            lastPromotionDate: profileData.lastPromotionDate || '',
             isPrivateProfile: !!profileData.isPrivateProfile,
           });
         } else {
@@ -45,12 +53,14 @@ export default function ProfileView() {
             email: user.email || '',
             phoneNumber: '',
             address: '',
+            currentGrade: activeProfile?.currentGrade || 'Branca',
+            lastPromotionDate: activeProfile?.lastPromotionDate || '',
             isPrivateProfile: false,
           });
         }
       });
     }
-  }, [user]);
+  }, [user, activeProfile?.currentGrade, activeProfile?.lastPromotionDate]);
 
   const handleRegisterBiometrics = () => {
     if (!user?.uid || !formData.email) return;
@@ -120,6 +130,8 @@ export default function ProfileView() {
         email: normalizedEmail,
         phoneNumber: formData.phoneNumber,
         address: formData.address,
+        currentGrade: formData.currentGrade || 'Branca',
+        lastPromotionDate: formData.lastPromotionDate || '',
         isPrivateProfile: formData.isPrivateProfile
       });
 
@@ -237,6 +249,63 @@ export default function ProfileView() {
                 value={formData.address}
                 onChange={e => setFormData({...formData, address: e.target.value})}
               />
+            </div>
+
+            {/* Faixa / Graduação */}
+            <div className="bg-indigo-50/40 border border-indigo-100 rounded-2xl p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Award className="w-4 h-4 text-indigo-600 shrink-0" />
+                  <span className="text-xs font-bold text-slate-800">Minha Faixa / Graduação</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowBeltModal(true)}
+                  className="min-h-[40px] px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer touch-manipulation"
+                >
+                  <Award className="w-3.5 h-3.5" />
+                  <span>Atualizar Faixa</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 block ml-1">
+                    Faixa Atual
+                  </label>
+                  <select
+                    className="w-full min-h-[44px] bg-white border border-slate-200 rounded-xl py-2.5 px-3 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none text-sm font-bold text-slate-800 transition-all"
+                    value={formData.currentGrade}
+                    onChange={e => setFormData({...formData, currentGrade: e.target.value})}
+                  >
+                    {getBeltOptions(formData.currentGrade).map(belt => (
+                      <option key={belt} value={belt}>{belt}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 block ml-1">
+                    Data da Graduação
+                  </label>
+                  <input
+                    type="date"
+                    className="w-full min-h-[44px] bg-white border border-slate-200 rounded-xl py-2.5 px-3 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none text-sm font-semibold text-slate-800 transition-all"
+                    value={formData.lastPromotionDate}
+                    onChange={e => setFormData({...formData, lastPromotionDate: e.target.value})}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 pt-0.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Visualização:</span>
+                <span className={cn(
+                  "inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-lg border",
+                  getBeltStyle(formData.currentGrade).badgeClass
+                )}>
+                  <span className={cn("w-2.5 h-2.5 rounded-full shrink-0", getBeltStyle(formData.currentGrade).swatchClass)} />
+                  <span>Faixa {formData.currentGrade || 'Branca'}</span>
+                </span>
+              </div>
             </div>
 
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-start gap-3.5 transition-all focus-within:border-indigo-500">
@@ -368,6 +437,26 @@ export default function ProfileView() {
         title="Registrar Biometria"
         subtitle="Toque ou posicione o dedo no leitor de impressão digital para vincular suas credenciais"
       />
+
+      {user && (
+        <UpdateBeltModal
+          isOpen={showBeltModal}
+          onClose={() => setShowBeltModal(false)}
+          profileId={user.id || user.uid}
+          memberName={formData.fullName || user.name}
+          currentGrade={formData.currentGrade}
+          lastPromotionDate={formData.lastPromotionDate}
+          onUpdated={(newGrade, newDate) => {
+            setFormData(prev => ({
+              ...prev,
+              currentGrade: newGrade,
+              lastPromotionDate: newDate,
+            }));
+            setSuccess('Faixa atualizada com sucesso!');
+            setTimeout(() => setSuccess(''), 3000);
+          }}
+        />
+      )}
     </div>
   );
 }

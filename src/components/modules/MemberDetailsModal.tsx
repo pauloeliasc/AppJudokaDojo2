@@ -31,6 +31,8 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn, getMonthName } from '../../lib/utils';
+import UpdateBeltModal from './UpdateBeltModal';
+import { getBeltOptions, getBeltStyle } from '../../config/belts';
 
 interface MemberDetailsModalProps {
   profile: Profile;
@@ -48,6 +50,14 @@ export default function MemberDetailsModal({ profile, onClose }: MemberDetailsMo
   const [allGlobalPresences, setAllGlobalPresences] = useState<Presence[]>([]);
   const [allProfiles, setAllProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [displayGrade, setDisplayGrade] = useState(profile.currentGrade || 'Branca');
+  const [displayPromotionDate, setDisplayPromotionDate] = useState(profile.lastPromotionDate || '');
+  const [isBeltModalOpen, setIsBeltModalOpen] = useState(false);
+
+  useEffect(() => {
+    setDisplayGrade(profile.currentGrade || 'Branca');
+    setDisplayPromotionDate(profile.lastPromotionDate || '');
+  }, [profile.id, profile.currentGrade, profile.lastPromotionDate]);
 
   const [familyMembers, setFamilyMembers] = useState<Profile[]>([]);
   const [isAddingMember, setIsAddingMember] = useState(false);
@@ -271,11 +281,27 @@ export default function MemberDetailsModal({ profile, onClose }: MemberDetailsMo
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400 font-medium">
-                Última Graduação: {profile.currentGrade || 'Não Graduado'} 
-                {profile.lastPromotionDate && ` (${new Date(profile.lastPromotionDate + 'T00:00:00').toLocaleDateString('pt-BR')})`} 
-                • Membro desde {new Date(profile.enrollmentDate + 'T00:00:00').getFullYear()}
-              </p>
+              <div className="flex flex-wrap items-center gap-2 mt-1">
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-lg border',
+                    getBeltStyle(displayGrade).badgeClass
+                  )}
+                >
+                  <span className={cn('w-2.5 h-2.5 rounded-full shrink-0', getBeltStyle(displayGrade).swatchClass)} />
+                  <span>Faixa {displayGrade || 'Branca'}</span>
+                </span>
+                {displayPromotionDate && (
+                  <span className="text-xs text-slate-400 font-medium">
+                    ({new Date(displayPromotionDate + 'T00:00:00').toLocaleDateString('pt-BR')})
+                  </span>
+                )}
+                {profile.enrollmentDate && (
+                  <span className="text-xs text-slate-400 font-medium">
+                    • Membro desde {new Date(profile.enrollmentDate + 'T00:00:00').getFullYear()}
+                  </span>
+                )}
+              </div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-[11px] text-slate-500 font-medium">
                 {profile.phoneNumber && (
                   <span className="flex items-center gap-1">
@@ -297,9 +323,26 @@ export default function MemberDetailsModal({ profile, onClose }: MemberDetailsMo
               </div>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-xl transition-all text-slate-400">
-            <X className="w-6 h-6" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {isAdminOrProfessor && (
+              <button
+                type="button"
+                onClick={() => setIsBeltModalOpen(true)}
+                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 touch-manipulation"
+              >
+                <Award className="w-4 h-4 shrink-0" />
+                <span>Atualizar Faixa</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fechar"
+              className="min-w-[42px] min-h-[42px] flex items-center justify-center hover:bg-slate-100 rounded-xl transition-all text-slate-400 cursor-pointer"
+            >
+              <X className="w-6 h-6" />
+            </button>
+          </div>
         </div>
 
         {loading ? (
@@ -471,15 +514,9 @@ export default function MemberDetailsModal({ profile, onClose }: MemberDetailsMo
                             value={memberFormData.currentGrade}
                             onChange={(e) => setMemberFormData({ ...memberFormData, currentGrade: e.target.value })}
                           >
-                            <option value="Branca">Branca</option>
-                            <option value="Cinza">Cinza</option>
-                            <option value="Azul">Azul</option>
-                            <option value="Amarela">Amarela</option>
-                            <option value="Laranja">Laranja</option>
-                            <option value="Verde">Verde</option>
-                            <option value="Roxa">Roxa</option>
-                            <option value="Marrom">Marrom</option>
-                            <option value="Preta">Preta</option>
+                            {getBeltOptions(memberFormData.currentGrade).map((belt) => (
+                              <option key={belt} value={belt}>{belt}</option>
+                            ))}
                           </select>
                         </div>
                         <div className="space-y-1 sm:col-span-2">
@@ -692,15 +729,41 @@ export default function MemberDetailsModal({ profile, onClose }: MemberDetailsMo
         )}
 
         {/* Footer */}
-        <div className="bg-white px-8 py-6 border-t border-slate-100 flex justify-end">
+        <div className="bg-white px-6 sm:px-8 py-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          {isAdminOrProfessor ? (
+            <button
+              type="button"
+              onClick={() => setIsBeltModalOpen(true)}
+              className="min-h-[44px] bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-5 py-2.5 rounded-2xl font-bold text-sm flex items-center gap-2 transition-colors cursor-pointer touch-manipulation"
+            >
+              <Award className="w-4 h-4" />
+              <span>Atualizar Faixa</span>
+            </button>
+          ) : (
+            <div />
+          )}
           <button 
+            type="button"
             onClick={onClose}
-            className="bg-slate-900 text-white px-8 py-3 rounded-2xl font-bold text-sm tracking-tight hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10 active:scale-95"
+            className="min-h-[44px] bg-slate-900 text-white px-8 py-2.5 rounded-2xl font-bold text-sm tracking-tight hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10 active:scale-95 cursor-pointer"
           >
             Fechar Painel
           </button>
         </div>
       </motion.div>
+
+      <UpdateBeltModal
+        isOpen={isBeltModalOpen}
+        onClose={() => setIsBeltModalOpen(false)}
+        profileId={profile.id}
+        memberName={profile.fullName}
+        currentGrade={displayGrade}
+        lastPromotionDate={displayPromotionDate}
+        onUpdated={(newGrade, newDate) => {
+          setDisplayGrade(newGrade);
+          setDisplayPromotionDate(newDate);
+        }}
+      />
     </div>
   );
 }

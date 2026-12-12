@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { db, doc } from '../../lib/firebase';
 import { collection, query, onSnapshot, collectionGroup, orderBy } from 'firebase/firestore';
 import { Profile, UserRole, ClassSession, Presence, Payment } from '../../types';
-import { Users, Calendar, Trophy, Clock, FileText } from 'lucide-react';
+import { Users, Calendar, Trophy, Clock, FileText, Award } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import MemberManagement from '../modules/MemberManagement';
 import ClassManagement from '../modules/ClassManagement';
@@ -11,6 +11,8 @@ import StudentAchievements from './StudentAchievements';
 import PresenceReport from '../modules/PresenceReport';
 import TodayClasses from '../modules/TodayClasses';
 import AnalyticsDashboard from '../modules/AnalyticsDashboard';
+import UpdateBeltModal from '../modules/UpdateBeltModal';
+import { getBeltStyle } from '../../config/belts';
 import { useAuth } from '../../AuthContext';
 import { Schedule } from '../../types';
 
@@ -81,7 +83,7 @@ export default function ProfessorView({ activeTab, setActiveTab }: { activeTab: 
 }
 
 function ProfessorHome({ profiles, classes, schedules, profile, payments, onNavigate }: { profiles: Profile[], classes: ClassSession[], schedules: Schedule[], profile: Profile | null, payments: Payment[], onNavigate: (t: string) => void }) {
-  const totalStudents = profiles.filter(p => !p.role || p.role === UserRole.STUDENT).length;
+  const [isBeltModalOpen, setIsBeltModalOpen] = useState(false);
 
   return (
     <div className="space-y-10">
@@ -98,11 +100,30 @@ function ProfessorHome({ profiles, classes, schedules, profile, payments, onNavi
           <div>
             <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Portal do Professor</h2>
             <p className="text-slate-500 text-sm mt-1">Bem-vindo, Sensei • {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+            {profile && (
+              <div className="flex flex-wrap items-center gap-2 mt-2">
+                <span className={cn(
+                  "inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-xl border",
+                  getBeltStyle(profile.currentGrade).badgeClass
+                )}>
+                  <span className={cn("w-2.5 h-2.5 rounded-full shrink-0", getBeltStyle(profile.currentGrade).swatchClass)} />
+                  <span>Faixa {profile.currentGrade || 'Branca'}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsBeltModalOpen(true)}
+                  className="min-h-[36px] px-3 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 touch-manipulation"
+                >
+                  <Award className="w-3.5 h-3.5 shrink-0" />
+                  <span>Atualizar Faixa</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
         <div className="flex gap-3">
           <div className="flex items-center gap-2 px-4 py-2 bg-indigo-50 rounded-lg border border-indigo-100 text-sm font-semibold text-indigo-700">
-             <div className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></div>
+             <div className="w-2 h-2 rounded-full bg-indigo-500"></div>
              Sensei Online
           </div>
         </div>
@@ -153,6 +174,17 @@ function ProfessorHome({ profiles, classes, schedules, profile, payments, onNavi
            )}
         </div>
       </div>
+
+      {profile && (
+        <UpdateBeltModal
+          isOpen={isBeltModalOpen}
+          onClose={() => setIsBeltModalOpen(false)}
+          profileId={profile.id}
+          memberName={profile.fullName}
+          currentGrade={profile.currentGrade}
+          lastPromotionDate={profile.lastPromotionDate}
+        />
+      )}
     </div>
   );
 }

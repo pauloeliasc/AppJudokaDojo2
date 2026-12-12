@@ -3,7 +3,7 @@ import { db, auth, doc } from '../../lib/firebase';
 import { updateEmail } from 'firebase/auth';
 import { collection, query, onSnapshot, where, collectionGroup, orderBy } from 'firebase/firestore';
 import { Profile, ClassSession, Payment, Settings, Schedule, ClassType, Presence } from '../../types';
-import { Trophy, Wallet, UserCircle, Calendar, CheckCircle2, AlertCircle, Copy, Clock, Star, Activity, Loader2, Gift } from 'lucide-react';
+import { Trophy, Wallet, UserCircle, Calendar, CheckCircle2, AlertCircle, Copy, Clock, Star, Activity, Loader2, Gift, Award } from 'lucide-react';
 import { cn, formatDate, getMonthName } from '../../lib/utils';
 import { QRCodeSVG } from 'qrcode.react';
 import GraduationView from './GraduationView';
@@ -13,6 +13,8 @@ import { useAuth } from '../../AuthContext';
 import { profilesApi, classesApi, paymentsApi } from '../../services/firestoreService';
 import { setDoc, addDoc, deleteDoc } from 'firebase/firestore';
 import TodayClasses from '../modules/TodayClasses';
+import UpdateBeltModal from '../modules/UpdateBeltModal';
+import { getBeltOptions, getBeltStyle } from '../../config/belts';
 
 export default function StudentView({ activeTab, setActiveTab, forcedProfile }: { activeTab: string, setActiveTab: (t: string) => void, forcedProfile?: Profile | null }) {
   const { user } = useAuth();
@@ -88,6 +90,7 @@ export default function StudentView({ activeTab, setActiveTab, forcedProfile }: 
 
 function StudentHome({ profile, classes, payments, schedules, presences, allProfiles, settings, onNavigate }: { profile: Profile | null, classes: ClassSession[], payments: Payment[], schedules: Schedule[], presences: Presence[], allProfiles: Profile[], settings: Settings | null, onNavigate: (t: string) => void }) {
   const [copied, setCopied] = useState(false);
+  const [isBeltModalOpen, setIsBeltModalOpen] = useState(false);
   const handleCopyPix = () => {
     if (!settings?.pixKey) return;
     navigator.clipboard.writeText(settings.pixKey);
@@ -152,6 +155,25 @@ function StudentHome({ profile, classes, payments, schedules, presences, allProf
           <div>
             <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Olá, {profile?.fullName.split(' ')[0]}</h2>
             <p className="text-slate-500 text-sm mt-1">Bem-vindo de volta ao dojo. Bons treinos!</p>
+            {profile && (
+              <div className="flex flex-wrap items-center gap-2 mt-2.5">
+                <span className={cn(
+                  "inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-xl border",
+                  getBeltStyle(profile.currentGrade).badgeClass
+                )}>
+                  <span className={cn("w-2.5 h-2.5 rounded-full shrink-0", getBeltStyle(profile.currentGrade).swatchClass)} />
+                  <span>Faixa {profile.currentGrade || 'Branca'}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsBeltModalOpen(true)}
+                  className="min-h-[36px] px-3 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 touch-manipulation"
+                >
+                  <Award className="w-3.5 h-3.5 shrink-0" />
+                  <span>Atualizar Faixa</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
         <div className="flex gap-3">
@@ -353,6 +375,17 @@ function StudentHome({ profile, classes, payments, schedules, presences, allProf
           </div>
         )}
       </div>
+
+      {profile && (
+        <UpdateBeltModal
+          isOpen={isBeltModalOpen}
+          onClose={() => setIsBeltModalOpen(false)}
+          profileId={profile.id}
+          memberName={profile.fullName}
+          currentGrade={profile.currentGrade}
+          lastPromotionDate={profile.lastPromotionDate}
+        />
+      )}
     </div>
   );
 }
@@ -454,6 +487,7 @@ function StudentProfile({ profile }: { profile: Profile | null }) {
   const [formData, setFormData] = useState<Partial<Profile>>({});
   const [loading, setLoading] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
+  const [isBeltModalOpen, setIsBeltModalOpen] = useState(false);
 
   useEffect(() => {
     if (profile) setFormData(profile);
@@ -578,6 +612,48 @@ function StudentProfile({ profile }: { profile: Profile | null }) {
             />
           </div>
 
+          <div className="md:col-span-2 bg-indigo-50/40 border border-indigo-100 rounded-2xl p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Award className="w-4 h-4 text-indigo-600 shrink-0" />
+                <span className="text-xs font-bold text-slate-800">Minha Faixa / Graduação</span>
+              </div>
+              {profile && (
+                <button
+                  type="button"
+                  onClick={() => setIsBeltModalOpen(true)}
+                  className="min-h-[40px] px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer touch-manipulation"
+                >
+                  <Award className="w-3.5 h-3.5" />
+                  <span>Atualizar Faixa</span>
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 block ml-1">Faixa Atual</label>
+                <select
+                  className="w-full min-h-[44px] bg-white border border-slate-200 rounded-xl py-2.5 px-4 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none text-sm font-bold text-slate-800 transition-all"
+                  value={formData.currentGrade || 'Branca'}
+                  onChange={e => setFormData({...formData, currentGrade: e.target.value})}
+                >
+                  {getBeltOptions(formData.currentGrade).map(belt => (
+                    <option key={belt} value={belt}>{belt}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 block ml-1">Data da Graduação</label>
+                <input
+                  type="date"
+                  className="w-full min-h-[44px] bg-white border border-slate-200 rounded-xl py-2.5 px-4 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none text-sm font-semibold text-slate-800 transition-all"
+                  value={formData.lastPromotionDate || ''}
+                  onChange={e => setFormData({...formData, lastPromotionDate: e.target.value})}
+                />
+              </div>
+            </div>
+          </div>
+
           <div className="md:col-span-2 pt-4 border-t border-slate-100">
             <div className="flex items-center gap-2 mb-4">
               <AlertCircle className="w-4 h-4 text-amber-500" />
@@ -628,6 +704,26 @@ function StudentProfile({ profile }: { profile: Profile | null }) {
           {loading ? 'Salvando...' : 'Salvar Alterações'}
         </button>
       </form>
+
+      {profile && (
+        <UpdateBeltModal
+          isOpen={isBeltModalOpen}
+          onClose={() => setIsBeltModalOpen(false)}
+          profileId={profile.id}
+          memberName={profile.fullName}
+          currentGrade={formData.currentGrade || profile.currentGrade}
+          lastPromotionDate={formData.lastPromotionDate || profile.lastPromotionDate}
+          onUpdated={(newGrade, newDate) => {
+            setFormData(prev => ({
+              ...prev,
+              currentGrade: newGrade,
+              lastPromotionDate: newDate,
+            }));
+            setSaveMessage('Faixa atualizada com sucesso!');
+            setTimeout(() => setSaveMessage(''), 3000);
+          }}
+        />
+      )}
     </div>
   );
 }

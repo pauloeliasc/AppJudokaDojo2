@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { db, doc } from '../../lib/firebase';
 import { collection, query, onSnapshot, getDocs, setDoc, updateDoc, deleteDoc, collectionGroup, orderBy } from 'firebase/firestore';
 import { Profile, UserRole, ClassSession, Payment, Settings, Schedule, Presence } from '../../types';
-import { Users, Calendar, Wallet, Plus, Trash2, CheckCircle, Clock, GraduationCap, Activity } from 'lucide-react';
+import { Users, Calendar, Wallet, Plus, Trash2, CheckCircle, Clock, GraduationCap, Activity, Award } from 'lucide-react';
 import { cn, formatDate } from '../../lib/utils';
 import MemberManagement from '../modules/MemberManagement';
 import FinanceManagement from '../modules/FinanceManagement';
@@ -13,6 +13,8 @@ import StudentAchievements from './StudentAchievements';
 import TodayClasses from '../modules/TodayClasses';
 import AnalyticsDashboard from '../modules/AnalyticsDashboard';
 import PresenceReport from '../modules/PresenceReport';
+import UpdateBeltModal from '../modules/UpdateBeltModal';
+import { getBeltStyle } from '../../config/belts';
 import { useAuth } from '../../AuthContext';
 
 export default function AdminView({ activeTab, setActiveTab }: { activeTab: string, setActiveTab: (t: string) => void }) {
@@ -97,12 +99,7 @@ export default function AdminView({ activeTab, setActiveTab }: { activeTab: stri
 }
 
 function AdminHome({ profiles, classes, payments, schedules, profile, settings }: { profiles: Profile[], classes: ClassSession[], payments: Payment[], schedules: Schedule[], profile: Profile | null, settings: Settings | null }) {
-  const pendingPayments = payments.filter(p => p.status === 'pending').length;
-  
-  const activeProfiles = profiles.filter(p => !p.status || p.status === 'active');
-  const totalStudents = activeProfiles.filter(p => !p.role || p.role === UserRole.STUDENT).length;
-  const totalProfessors = activeProfiles.filter(p => p.role === UserRole.PROFESSOR).length;
-  const totalAdmins = activeProfiles.filter(p => p.role === UserRole.ADMIN).length;
+  const [isBeltModalOpen, setIsBeltModalOpen] = useState(false);
 
   return (
     <div className="space-y-10">
@@ -119,11 +116,30 @@ function AdminHome({ profiles, classes, payments, schedules, profile, settings }
           <div>
             <h2 className="text-3xl font-bold tracking-tight text-slate-900">Painel Geral</h2>
             <p className="text-slate-500 text-sm mt-1">Bem-vindo ao Judoka Dojô • {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+            {profile && (
+              <div className="flex flex-wrap items-center gap-2 mt-2">
+                <span className={cn(
+                  "inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-xl border",
+                  getBeltStyle(profile.currentGrade).badgeClass
+                )}>
+                  <span className={cn("w-2.5 h-2.5 rounded-full shrink-0", getBeltStyle(profile.currentGrade).swatchClass)} />
+                  <span>Faixa {profile.currentGrade || 'Preta'}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsBeltModalOpen(true)}
+                  className="min-h-[36px] px-3 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 touch-manipulation"
+                >
+                  <Award className="w-3.5 h-3.5 shrink-0" />
+                  <span>Atualizar Faixa</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
         <div className="flex gap-3">
           <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-lg border border-slate-200 shadow-sm text-sm font-medium">
-             <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+             <div className="w-2 h-2 rounded-full bg-green-500"></div>
              Sistema Online
           </div>
         </div>
@@ -159,6 +175,17 @@ function AdminHome({ profiles, classes, payments, schedules, profile, settings }
           </div>
         </div>
       </div>
+
+      {profile && (
+        <UpdateBeltModal
+          isOpen={isBeltModalOpen}
+          onClose={() => setIsBeltModalOpen(false)}
+          profileId={profile.id}
+          memberName={profile.fullName}
+          currentGrade={profile.currentGrade || 'Preta'}
+          lastPromotionDate={profile.lastPromotionDate}
+        />
+      )}
     </div>
   );
 }

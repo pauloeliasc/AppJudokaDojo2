@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { Profile, UserRole, Payment } from '../../types';
 import { db, handleFirestoreError, OperationType, doc } from '../../lib/firebase';
 import { deleteDoc, collection, addDoc, query, where, getDocs, setDoc } from 'firebase/firestore';
-import { Plus, Search, UserPlus, Trash2, Edit2, ShieldAlert, Users, LayoutDashboard, CreditCard, CheckCircle2, XCircle, RefreshCw, AlertTriangle, UserCheck, ShieldCheck, UserX, Trash, Key, FileDown, Printer, AlertOctagon, Ban, Check } from 'lucide-react';
+import { Plus, Search, UserPlus, Trash2, Edit2, ShieldAlert, Users, LayoutDashboard, CreditCard, CheckCircle2, XCircle, RefreshCw, AlertTriangle, UserCheck, ShieldCheck, UserX, Trash, Key, FileDown, Printer, AlertOctagon, Ban, Check, Award } from 'lucide-react';
 import { cn, formatDate } from '../../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { profilesApi, paymentsApi } from '../../services/firestoreService';
 import MemberDetailsModal from './MemberDetailsModal';
 import FirebaseSyncModal from './FirebaseSyncModal';
+import UpdateBeltModal from './UpdateBeltModal';
+import { getBeltOptions, getBeltStyle } from '../../config/belts';
 
 export default function MemberManagement({ profiles, payments = [] }: { profiles: Profile[], payments?: Payment[] }) {
   const { user: currentUser } = useAuth();
@@ -24,6 +26,7 @@ export default function MemberManagement({ profiles, payments = [] }: { profiles
   const [isAdding, setIsAdding] = useState(false);
   const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
   const [viewingDetails, setViewingDetails] = useState<Profile | null>(null);
+  const [beltTargetProfile, setBeltTargetProfile] = useState<Profile | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [view, setView] = useState<'active' | 'pending' | 'inactive'>('active');
   const [roleFilter, setRoleFilter] = useState<'all' | 'student' | 'professor' | 'admin'>('all');
@@ -341,6 +344,7 @@ export default function MemberManagement({ profiles, payments = [] }: { profiles
               payments={payments.filter(p => p.memberId === profile.id)}
               onEdit={() => setEditingProfile(profile)} 
               onViewDetails={() => setViewingDetails(profile)}
+              onUpdateBelt={() => setBeltTargetProfile(profile)}
               emailCounts={emailCounts}
             />
           ))}
@@ -378,6 +382,15 @@ export default function MemberManagement({ profiles, payments = [] }: { profiles
           />
         )}
       </AnimatePresence>
+
+      <UpdateBeltModal
+        isOpen={!!beltTargetProfile}
+        onClose={() => setBeltTargetProfile(null)}
+        profileId={beltTargetProfile?.id || ''}
+        memberName={beltTargetProfile?.fullName || ''}
+        currentGrade={beltTargetProfile?.currentGrade}
+        lastPromotionDate={beltTargetProfile?.lastPromotionDate}
+      />
     </div>
   );
 }
@@ -385,7 +398,7 @@ export default function MemberManagement({ profiles, payments = [] }: { profiles
 import { createStudentAccount, deleteStudentAccount, updateStudentEmail, resetStudentPassword, sendStudentPasswordReset } from '../../services/adminService';
 import { Mail, CheckCircle, Loader2 } from 'lucide-react';
 
-function MemberCard({ profile, payments, onEdit, onViewDetails, emailCounts }: { profile: Profile, payments: Payment[], onEdit: () => void, onViewDetails: () => void, emailCounts?: Record<string, number>, key?: string }) {
+function MemberCard({ profile, payments, onEdit, onViewDetails, onUpdateBelt, emailCounts }: { profile: Profile, payments: Payment[], onEdit: () => void, onViewDetails: () => void, onUpdateBelt: () => void, emailCounts?: Record<string, number>, key?: string }) {
   const { user: currentUser } = useAuth();
   const isAdminUser = currentUser?.role === UserRole.ADMIN;
   const isAdminOrProfessor = isAdminUser || currentUser?.role === UserRole.PROFESSOR;
@@ -779,10 +792,28 @@ function MemberCard({ profile, payments, onEdit, onViewDetails, emailCounts }: {
               )}
             </div>
             <div className="flex flex-wrap gap-2 mt-1">
-              {profile.currentGrade && (
-                <span className="text-[10px] uppercase font-bold tracking-wider bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded border border-indigo-100">
-                   {profile.currentGrade}
-                </span>
+              {isAdminOrProfessor ? (
+                <button
+                  type="button"
+                  onClick={onUpdateBelt}
+                  title="Clique para atualizar a faixa"
+                  className={cn(
+                    "inline-flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-lg border transition-opacity hover:opacity-85 cursor-pointer touch-manipulation",
+                    getBeltStyle(profile.currentGrade).badgeClass
+                  )}
+                >
+                  <span className={cn("w-2 h-2 rounded-full shrink-0", getBeltStyle(profile.currentGrade).swatchClass)} />
+                  <span>{profile.currentGrade || 'Sem faixa'}</span>
+                </button>
+              ) : (
+                profile.currentGrade && (
+                  <span className={cn(
+                    "inline-flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-lg border",
+                    getBeltStyle(profile.currentGrade).badgeClass
+                  )}>
+                    {profile.currentGrade}
+                  </span>
+                )
               )}
               {profile.email && emailCounts && emailCounts[profile.email.trim().toLowerCase()] >= 2 ? (
                 <span className="text-[10px] uppercase font-bold tracking-wider bg-purple-100 text-purple-700 px-2 py-0.5 rounded border border-purple-200" title={`Conta Família (Contém ${emailCounts[profile.email.trim().toLowerCase()]} alunos cadastrados com o mesmo e-mail)`}>
@@ -860,6 +891,16 @@ function MemberCard({ profile, payments, onEdit, onViewDetails, emailCounts }: {
               {accountStatus === 'loading' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
             </button>
           )}
+          {isAdminOrProfessor && (
+            <button
+              type="button"
+              onClick={onUpdateBelt}
+              title="Atualizar Faixa"
+              className="p-2 hover:bg-indigo-50 rounded-lg transition-colors text-slate-400 hover:text-indigo-600 cursor-pointer touch-manipulation"
+            >
+              <Award className="w-4 h-4" />
+            </button>
+          )}
           <button 
             onClick={onViewDetails} 
             title="Ver Detalhes e Estatísticas"
@@ -867,7 +908,7 @@ function MemberCard({ profile, payments, onEdit, onViewDetails, emailCounts }: {
           >
             <LayoutDashboard className="w-4 h-4" />
           </button>
-          <button onClick={onEdit} className="p-2 hover:bg-slate-50 rounded-lg transition-colors text-slate-400 hover:text-indigo-600">
+          <button onClick={onEdit} title="Editar Cadastro" className="p-2 hover:bg-slate-50 rounded-lg transition-colors text-slate-400 hover:text-indigo-600">
             <Edit2 className="w-4 h-4" />
           </button>
           {isAdminUser && (
@@ -1436,32 +1477,28 @@ function MemberModal({ profile, profiles, onClose }: { profile?: Profile | null,
               />
             </div>
 
-            {formData.role === UserRole.STUDENT && (
-              <>
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 block ml-1">Última Graduação</label>
-                  <select 
-                    className="w-full bg-slate-50 border-2 border-transparent focus:border-indigo-500 rounded-xl py-3.5 px-4 outline-none text-sm transition-all text-slate-900 font-medium appearance-none"
-                    value={formData.currentGrade}
-                    onChange={e => setFormData({...formData, currentGrade: e.target.value})}
-                  >
-                    {['Branca', 'Cinza', 'Cinza ponta azul', 'Azul', 'Azul ponta amarela', 'Amarela', 'Amarela ponta laranja', 'Laranja', 'Verde', 'Roxa', 'Marrom', 'Preta'].map(g => (
-                      <option key={g} value={g}>{g}</option>
-                    ))}
-                  </select>
-                </div>
+            <div>
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 block ml-1">Última Graduação (Faixa)</label>
+              <select 
+                className="w-full bg-slate-50 border-2 border-transparent focus:border-indigo-500 rounded-xl py-3.5 px-4 outline-none text-sm transition-all text-slate-900 font-medium appearance-none"
+                value={formData.currentGrade}
+                onChange={e => setFormData({...formData, currentGrade: e.target.value})}
+              >
+                {getBeltOptions(formData.currentGrade).map(g => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
+              </select>
+            </div>
 
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 block ml-1">Data da Última Graduação</label>
-                  <input 
-                    type="date"
-                    className="w-full bg-slate-50 border-2 border-transparent focus:border-indigo-500 rounded-xl py-3.5 px-4 outline-none text-sm transition-all text-slate-900 font-medium"
-                    value={formData.lastPromotionDate}
-                    onChange={e => setFormData({...formData, lastPromotionDate: e.target.value})}
-                  />
-                </div>
-              </>
-            )}
+            <div>
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 block ml-1">Data da Última Graduação</label>
+              <input 
+                type="date"
+                className="w-full bg-slate-50 border-2 border-transparent focus:border-indigo-500 rounded-xl py-3.5 px-4 outline-none text-sm transition-all text-slate-900 font-medium"
+                value={formData.lastPromotionDate}
+                onChange={e => setFormData({...formData, lastPromotionDate: e.target.value})}
+              />
+            </div>
 
             {isAdminUser && (
               <div>
